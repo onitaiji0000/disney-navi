@@ -28,18 +28,9 @@ const searchResults = document.getElementById('searchResults');
 
 const map = new maplibregl.Map({
   container: 'map',
-  style: {
-    version: 8,
-    sources: {
-      osm: {
-        type: 'raster',
-        tiles: ['https://tile.openstreetmap.jp/styles/osm-bright-ja/{z}/{x}/{y}.png'],
-        tileSize: 256,
-        maxzoom: 18,
+  style: 'https://tile.openstreetmap.jp/styles/osm-bright-ja/style.json',
+  localIdeographFontFamily: 'sans-serif',
 
-        attribution: '© OpenStreetMap contributors'
-      }
-    },
     layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm' }]
   },
   center: PARKS.sea.center,
