@@ -11,67 +11,112 @@
     html, body { width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; }
     #map { width: 100%; height: 100vh; height: 100dvh; }
 
-    /* 下部クイック移動ボタン */
-    .park-bar {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 10px;
-      z-index: 10;
-      background: rgba(255, 255, 255, 0.92);
-      padding: 8px 12px;
-      border-radius: 999px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-    .park-btn {
-      border: none;
-      background: #0066cc;
-      color: #fff;
-      font-size: 14px;
-      font-weight: bold;
-      padding: 10px 16px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .park-btn.sea { background: #008080; }
-    .park-btn:active { opacity: 0.8; }
-
-    /* 左上ステータス表示 */
+    /* 上部ステータス表示 */
     .status-badge {
       position: fixed;
       top: 12px;
       left: 12px;
+      right: 56px;
       z-index: 10;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(15, 23, 42, 0.88);
       color: #fff;
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
       pointer-events: none;
+    }
+
+    /* 下部コントロールパネル */
+    .control-panel {
+      position: fixed;
+      bottom: 16px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 10px;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .btn-row {
+      display: flex;
+      gap: 6px;
+    }
+    .btn {
+      flex: 1;
+      border: none;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 10px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-land { background: #0284c7; color: #fff; }
+    .btn-sea { background: #0d9488; color: #fff; }
+    .btn-stroller-on { background: #ec4899; color: #fff; }
+    .btn-stroller-off { background: #475569; color: #fff; }
+    .btn-gps { background: #2563eb; color: #fff; }
+    .btn-reset { background: #f1f5f9; color: #475569; flex: 0.6; }
+
+    /* 凡例 */
+    .legend {
+      font-size: 11px;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
-  <div id="status" class="status-badge">🗺️ 地図を読み込み中...</div>
+  <div id="status" class="status-badge">⏳ パークの歩道・階段データを読み込み中...</div>
 
-  <div class="park-bar">
-    <button class="park-btn" onclick="flyToPark('land')">🏰 ランド</button>
-    <button class="park-btn sea" onclick="flyToPark('sea')">🌋 シー</button>
+  <div class="control-panel">
+    <div class="legend">
+      <span>🟢出発 → 🔴到着（地図タップ）</span>
+      <span><span style="color:#ef4444;font-weight:bold;">- -</span> 階段</span>
+    </div>
+    <div class="btn-row">
+      <button id="strollerBtn" class="btn btn-stroller-on" onclick="toggleStroller()">👶 ベビーカーON（階段回避）</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-land" onclick="flyToPark('land')">🏰 ランド</button>
+      <button class="btn btn-sea" onclick="flyToPark('sea')">🌋 シー</button>
+      <button class="btn btn-gps" onclick="setStartFromGPS()">📍 現在地出発</button>
+      <button class="btn btn-reset" onclick="resetRoute()">🔄 消去</button>
+    </div>
   </div>
 
   <script>
     const PARKS = {
-      land: { center: [139.8804, 35.6329], zoom: 16.5, label: '🏰 東京ディズニーランド' },
-      sea:  { center: [139.8851, 35.6267], zoom: 16.5, label: '🌋 東京ディズニーシー' }
+      land: { center: [139.8804, 35.6329], zoom: 16.5 },
+      sea:  { center: [139.8851, 35.6267], zoom: 16.5 }
     };
+    const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
+    const CACHE_KEY = 'tdr_walk_graph_v1';
+
+    let graph = null; // { nodes: {id: [lon, lat]}, adj: {id: [{to, d, s, e}]}, stairs: [[[lon,lat],[lon,lat]]] }
+    let strollerMode = true;
+    let startCoord = null;
+    let goalCoord = null;
+    let startMarker = null;
+    let goalMarker = null;
+    let currentGPS = null;
 
     const statusEl = document.getElementById('status');
+    const strollerBtn = document.getElementById('strollerBtn');
 
-    // MapLibre GL JS 初期化（OpenStreetMap使用・APIキー不要）
+    // 地図初期化
     const map = new maplibregl.Map({
       container: 'map',
       style: {
@@ -85,26 +130,15 @@
             attribution: '© OpenStreetMap contributors'
           }
         },
-        layers: [
-          {
-            id: 'osm-tiles',
-            type: 'raster',
-            source: 'osm'
-          }
-        ]
+        layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm' }]
       },
       center: PARKS.sea.center,
-      zoom: 16,
+      zoom: 16.5,
       maxZoom: 20,
-      minZoom: 10
+      minZoom: 12
     });
 
-    // ズーム・コンパス（回転リセット）ボタン
-    map.addControl(new maplibregl.NavigationControl({
-      visualizePitch: true
-    }), 'top-right');
-
-    // GPS現在地追従ボタン（高精度・向き表示対応）
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     const geolocate = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true },
       trackUserLocation: true,
@@ -112,23 +146,401 @@
     });
     map.addControl(geolocate, 'top-right');
 
-    map.on('load', () => {
-      statusEl.textContent = '🌋 ディズニーシー表示中（2本指で回転OK）';
-    });
-
     geolocate.on('geolocate', (e) => {
-      const acc = Math.round(e.coords.accuracy);
-      statusEl.textContent = `📍 現在地を取得中（誤差 ±${acc}m）`;
+      currentGPS = [e.coords.longitude, e.coords.latitude];
     });
 
-    geolocate.on('error', () => {
-      statusEl.textContent = '⚠️ 位置情報の許可を確認してください';
+    map.on('load', async () => {
+      // 階段表示レイヤー（赤の点線）
+      map.addSource('stairs', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] }
+      });
+      map.addLayer({
+        id: 'stairs-line',
+        type: 'line',
+        source: 'stairs',
+        paint: {
+          'line-color': '#ef4444',
+          'line-width': 3.5,
+          'line-dasharray': [2, 1.5],
+          'line-opacity': 0.85
+        }
+      });
+
+      // ルート表示レイヤー（白フチ＋青線）
+      map.addSource('route', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] }
+      });
+      map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 9 }
+      });
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#2563eb', 'line-width': 5.5 }
+      });
+
+      await loadGraph();
     });
+
+    // 地図タップで出発・到着を設定
+    map.on('click', (e) => {
+      if (!graph) return;
+      const coord = [e.lngLat.lng, e.lngLat.lat];
+      if (!isInsidePark(coord)) {
+        statusEl.textContent = '⚠️ ランド・シーの園内をタップしてね';
+        return;
+      }
+
+      if (!startCoord) {
+        setStart(coord);
+        statusEl.textContent = '🟢 出発地セット！次は「目的地」をタップしてね';
+      } else {
+        setGoal(coord);
+        calculateAndDrawRoute();
+      }
+    });
+
+    function isInsidePark([lon, lat]) {
+      return lat >= BBOX.south && lat <= BBOX.north && lon >= BBOX.west && lon <= BBOX.east;
+    }
+
+    function setStart(coord) {
+      startCoord = coord;
+      if (startMarker) startMarker.remove();
+      startMarker = new maplibregl.Marker({ color: '#10b981' }).setLngLat(coord).addTo(map);
+    }
+
+    function setGoal(coord) {
+      goalCoord = coord;
+      if (goalMarker) goalMarker.remove();
+      goalMarker = new maplibregl.Marker({ color: '#ef4444' }).setLngLat(coord).addTo(map);
+    }
+
+    function setStartFromGPS() {
+      if (!currentGPS) {
+        geolocate.trigger();
+        statusEl.textContent = '📍 GPSを取得中... 少し待ってからもう一度押してね';
+        return;
+      }
+      if (!isInsidePark(currentGPS)) {
+        statusEl.textContent = '📍 現在地はパーク外だよ（テスト時は地図をタップして出発地を選んでね）';
+        return;
+      }
+      setStart(currentGPS);
+      map.flyTo({ center: currentGPS, zoom: 17 });
+      if (goalCoord) {
+        calculateAndDrawRoute();
+      } else {
+        statusEl.textContent = '🟢 現在地を出発に設定！目的地をタップしてね';
+      }
+    }
+
+    function resetRoute() {
+      startCoord = null;
+      goalCoord = null;
+      if (startMarker) { startMarker.remove(); startMarker = null; }
+      if (goalMarker) { goalMarker.remove(); goalMarker = null; }
+      map.getSource('route')?.setData({ type: 'FeatureCollection', features: [] });
+      statusEl.textContent = '👆 園内の「出発地」をタップしてね';
+    }
+
+    function toggleStroller() {
+      strollerMode = !strollerMode;
+      if (strollerMode) {
+        strollerBtn.textContent = '👶 ベビーカーON（階段回避）';
+        strollerBtn.className = 'btn btn-stroller-on';
+      } else {
+        strollerBtn.textContent = '🚶 通常モード（階段OK）';
+        strollerBtn.className = 'btn btn-stroller-off';
+      }
+      if (startCoord && goalCoord) {
+        calculateAndDrawRoute();
+      }
+    }
 
     function flyToPark(key) {
-      const target = PARKS[key];
-      map.flyTo({ center: target.center, zoom: target.zoom, speed: 1.5 });
-      statusEl.textContent = `${target.label}を表示中`;
+      map.flyTo({ center: PARKS[key].center, zoom: PARKS[key].zoom, speed: 1.5 });
+    }
+
+    // 距離計算（メートル）
+    function calcDist(lon1, lat1, lon2, lat2) {
+      const dy = (lat2 - lat1) * 111320;
+      const dx = (lon2 - lon1) * 111320 * Math.cos(((lat1 + lat2) * Math.PI) / 360);
+      return Math.hypot(dx, dy);
+    }
+
+    // Overpass API から歩道データ取得＆グラフ化
+    async function loadGraph() {
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          graph = JSON.parse(cached);
+          renderStairs();
+          statusEl.textContent = '✅ 準備完了！園内の「出発地」をタップしてね';
+          return;
+        }
+      } catch (e) {
+        localStorage.removeItem(CACHE_KEY);
+      }
+
+      const query = `[out:json][timeout:25];
+        (
+          way["highway"~"^(footway|pedestrian|path|steps|living_street|corridor|track)$"]["access"!="private"]["access"!="no"]["foot"!="no"](${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east});
+          way["highway"="elevator"](${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east});
+        );
+        out body;
+        >;
+        out skel qt;`;
+
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+
+      let osmData = null;
+      for (const url of endpoints) {
+        try {
+          statusEl.textContent = '⏳ 歩道＆階段データを取得中...（初回のみ5〜10秒）';
+          const res = await fetch(url, {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(query),
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+          });
+          if (res.ok) {
+            osmData = await res.json();
+            break;
+          }
+        } catch (err) {
+          console.warn('Retry next endpoint:', err);
+        }
+      }
+
+      if (!osmData) {
+        statusEl.textContent = '⚠️ データ取得に失敗しました。画面を下に引っ張って再読み込みしてね';
+        return;
+      }
+
+      graph = buildGraph(osmData);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(graph));
+      } catch (e) {
+        console.warn('キャッシュ保存スキップ:', e);
+      }
+
+      renderStairs();
+      statusEl.textContent = '✅ 準備完了！園内の「出発地」をタップしてね';
+    }
+
+    // OSMデータ → A*用グラフ変換（孤立した小道も自動除外）
+    function buildGraph(osmData) {
+      const rawNodes = {};
+      const ways = [];
+
+      for (const el of osmData.elements) {
+        if (el.type === 'node') {
+          rawNodes[el.id] = [Number(el.lon.toFixed(6)), Number(el.lat.toFixed(6))];
+        } else if (el.type === 'way' && el.nodes && el.nodes.length >= 2) {
+          ways.push(el);
+        }
+      }
+
+      const adjAll = {};
+      const stairs = [];
+
+      for (const w of ways) {
+        const hw = w.tags?.highway || '';
+        const isSteps = hw === 'steps' ? 1 : 0;
+        const isElevator = hw === 'elevator' ? 1 : 0;
+
+        for (let i = 0; i < w.nodes.length - 1; i++) {
+          const a = String(w.nodes[i]);
+          const b = String(w.nodes[i + 1]);
+          const ca = rawNodes[a];
+          const cb = rawNodes[b];
+          if (!ca || !cb) continue;
+
+          const d = Math.round(calcDist(ca[0], ca[1], cb[0], cb[1]) * 10) / 10;
+          if (!adjAll[a]) adjAll[a] = [];
+          if (!adjAll[b]) adjAll[b] = [];
+          adjAll[a].push({ to: b, d, s: isSteps, e: isElevator });
+          adjAll[b].push({ to: a, d, s: isSteps, e: isElevator });
+
+          if (isSteps) stairs.push([ca, cb]);
+        }
+      }
+
+      // 孤立ノード除去（50ノード以上つながっている主要歩道網のみ残す）
+      const visited = new Set();
+      const validIds = new Set();
+      for (const startId of Object.keys(adjAll)) {
+        if (visited.has(startId)) continue;
+        const comp = [];
+        const queue = [startId];
+        visited.add(startId);
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          comp.push(cur);
+          for (const edge of adjAll[cur]) {
+            if (!visited.has(edge.to)) {
+              visited.add(edge.to);
+              queue.push(edge.to);
+            }
+          }
+        }
+        if (comp.length >= 50) {
+          for (const id of comp) validIds.add(id);
+        }
+      }
+
+      const nodes = {};
+      const adj = {};
+      for (const id of validIds) {
+        nodes[id] = rawNodes[id];
+        adj[id] = adjAll[id].filter(e => validIds.has(e.to));
+      }
+
+      return { nodes, adj, stairs };
+    }
+
+    // 階段を地図上に赤点線で表示
+    function renderStairs() {
+      const features = graph.stairs.map(pair => ({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: pair }
+      }));
+      map.getSource('stairs')?.setData({ type: 'FeatureCollection', features });
+    }
+
+    // 一番近い歩道ノードを探す（ベビーカー時は階段以外のノードに限定）
+    function findNearestNode([lon, lat]) {
+      let bestId = null;
+      let minDist = Infinity;
+
+      for (const [id, coord] of Object.entries(graph.nodes)) {
+        if (strollerMode) {
+          const hasWalkable = graph.adj[id].some(e => !e.s);
+          if (!hasWalkable) continue;
+        }
+        const d = calcDist(lon, lat, coord[0], coord[1]);
+        if (d < minDist) {
+          minDist = d;
+          bestId = id;
+        }
+      }
+      return bestId;
+    }
+
+    // 簡易ミニヒープ（高速探索用）
+    class MinHeap {
+      constructor() { this.data = []; }
+      push(item) {
+        this.data.push(item);
+        let i = this.data.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (this.data[p].f <= this.data[i].f) break;
+          [this.data[p], this.data[i]] = [this.data[i], this.data[p]];
+          i = p;
+        }
+      }
+      pop() {
+        const top = this.data[0];
+        const last = this.data.pop();
+        if (this.data.length > 0) {
+          this.data[0] = last;
+          let i = 0;
+          while (true) {
+            let l = i * 2 + 1, r = i * 2 + 2, s = i;
+            if (l < this.data.length && this.data[l].f < this.data[s].f) s = l;
+            if (r < this.data.length && this.data[r].f < this.data[s].f) s = r;
+            if (s === i) break;
+            [this.data[i], this.data[s]] = [this.data[s], this.data[i]];
+            i = s;
+          }
+        }
+        return top;
+      }
+      get size() { return this.data.length; }
+    }
+
+    // A* 最短経路探索
+    function findPath(startId, goalId) {
+      const goalCoord = graph.nodes[goalId];
+      const heap = new MinHeap();
+      const cameFrom = new Map();
+      const gScore = new Map([[startId, 0]]);
+      const realDist = new Map([[startId, 0]]);
+
+      heap.push({ id: startId, f: 0 });
+
+      while (heap.size > 0) {
+        const { id: current } = heap.pop();
+        if (current === goalId) {
+          const coords = [];
+          let cur = current;
+          while (cur) {
+            coords.push(graph.nodes[cur]);
+            cur = cameFrom.get(cur);
+          }
+          coords.reverse();
+          return { coords, meters: Math.round(realDist.get(goalId)) };
+        }
+
+        const curG = gScore.get(current);
+        for (const edge of graph.adj[current] || []) {
+          if (strollerMode && edge.s) continue; // ベビーカーON時は階段を回避
+
+          let weight = edge.d;
+          if (edge.e) weight += 60; // エレベーター待ち時間ペナルティ
+
+          const nextG = curG + weight;
+          if (nextG < (gScore.get(edge.to) ?? Infinity)) {
+            cameFrom.set(edge.to, current);
+            gScore.set(edge.to, nextG);
+            realDist.set(edge.to, realDist.get(current) + edge.d);
+            const nc = graph.nodes[edge.to];
+            const h = calcDist(nc[0], nc[1], goalCoord[0], goalCoord[1]);
+            heap.push({ id: edge.to, f: nextG + h });
+          }
+        }
+      }
+      return null;
+    }
+
+    // ルート計算＆描画
+    function calculateAndDrawRoute() {
+      const startId = findNearestNode(startCoord);
+      const goalId = findNearestNode(goalCoord);
+      if (!startId || !goalId) {
+        statusEl.textContent = '⚠️ 近くに歩道が見つかりませんでした';
+        return;
+      }
+
+      const result = findPath(startId, goalId);
+      if (!result) {
+        map.getSource('route')?.setData({ type: 'FeatureCollection', features: [] });
+        statusEl.textContent = '⚠️ 階段なしでは行けないエリアのようです（通常モードで試してね）';
+        return;
+      }
+
+      map.getSource('route')?.setData({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: result.coords }
+      });
+
+      const speed = strollerMode ? 60 : 80; // ベビーカー: 60m/分、通常: 80m/分
+      const mins = Math.max(1, Math.round(result.meters / speed));
+      const modeText = strollerMode ? '👶階段回避' : '🚶通常';
+      statusEl.textContent = `${modeText}：約 ${result.meters}m（徒歩 約${mins}分）`;
     }
   </script>
 </body>
