@@ -33,9 +33,10 @@ const map = new maplibregl.Map({
     sources: {
       osm: {
         type: 'raster',
-        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        tiles: ['https://tile.openstreetmap.jp/styles/osm-bright-ja/{z}/{x}/{y}.png'],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 18,
+
         attribution: '© OpenStreetMap contributors'
       }
     },
