@@ -30,7 +30,6 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tile.openstreetmap.jp/styles/osm-bright-ja/style.json',
   localIdeographFontFamily: 'sans-serif',
-
   center: PARKS.sea.center,
   zoom: 16.5,
   maxZoom: 20,
