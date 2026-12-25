@@ -31,8 +31,6 @@ const map = new maplibregl.Map({
   style: 'https://tile.openstreetmap.jp/styles/osm-bright-ja/style.json',
   localIdeographFontFamily: 'sans-serif',
 
-    layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm' }]
-  },
   center: PARKS.sea.center,
   zoom: 16.5,
   maxZoom: 20,
