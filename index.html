@@ -2,20 +2,134 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ディズニーナビ テスト</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ディズニー ベビーカーナビ</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
-    body {
-      font-family: sans-serif;
-      text-align: center;
-      padding: 40px 20px;
-      background-color: #f0f8ff;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; }
+    #map { width: 100%; height: 100vh; height: 100dvh; }
+
+    /* 下部クイック移動ボタン */
+    .park-bar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 8px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     }
-    h1 { color: #0066cc; }
+    .park-btn {
+      border: none;
+      background: #0066cc;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .park-btn.sea { background: #008080; }
+    .park-btn:active { opacity: 0.8; }
+
+    /* 左上ステータス表示 */
+    .status-badge {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
-  <h1>🏰 公開テスト成功！</h1>
-  <p>たいじ専用のディズニーナビがここから始まります✨</p>
+  <div id="map"></div>
+  <div id="status" class="status-badge">🗺️ 地図を読み込み中...</div>
+
+  <div class="park-bar">
+    <button class="park-btn" onclick="flyToPark('land')">🏰 ランド</button>
+    <button class="park-btn sea" onclick="flyToPark('sea')">🌋 シー</button>
+  </div>
+
+  <script>
+    const PARKS = {
+      land: { center: [139.8804, 35.6329], zoom: 16.5, label: '🏰 東京ディズニーランド' },
+      sea:  { center: [139.8851, 35.6267], zoom: 16.5, label: '🌋 東京ディズニーシー' }
+    };
+
+    const statusEl = document.getElementById('status');
+
+    // MapLibre GL JS 初期化（OpenStreetMap使用・APIキー不要）
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        sources: {
+          osm: {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            maxzoom: 19,
+            attribution: '© OpenStreetMap contributors'
+          }
+        },
+        layers: [
+          {
+            id: 'osm-tiles',
+            type: 'raster',
+            source: 'osm'
+          }
+        ]
+      },
+      center: PARKS.sea.center,
+      zoom: 16,
+      maxZoom: 20,
+      minZoom: 10
+    });
+
+    // ズーム・コンパス（回転リセット）ボタン
+    map.addControl(new maplibregl.NavigationControl({
+      visualizePitch: true
+    }), 'top-right');
+
+    // GPS現在地追従ボタン（高精度・向き表示対応）
+    const geolocate = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true },
+      trackUserLocation: true,
+      showUserHeading: true
+    });
+    map.addControl(geolocate, 'top-right');
+
+    map.on('load', () => {
+      statusEl.textContent = '🌋 ディズニーシー表示中（2本指で回転OK）';
+    });
+
+    geolocate.on('geolocate', (e) => {
+      const acc = Math.round(e.coords.accuracy);
+      statusEl.textContent = `📍 現在地を取得中（誤差 ±${acc}m）`;
+    });
+
+    geolocate.on('error', () => {
+      statusEl.textContent = '⚠️ 位置情報の許可を確認してください';
+    });
+
+    function flyToPark(key) {
+      const target = PARKS[key];
+      map.flyTo({ center: target.center, zoom: target.zoom, speed: 1.5 });
+      statusEl.textContent = `${target.label}を表示中`;
+    }
+  </script>
 </body>
 </html>
