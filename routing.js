@@ -1,5 +1,5 @@
 const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
-const CACHE_KEY = 'tdr_walk_graph_v11';
+const CACHE_KEY = 'tdr_walk_graph_v12';
 
 const toHiragana = str => str.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)).toLowerCase();
 
@@ -43,7 +43,7 @@ function isEdgeBlocked(ca, cb, blockedZones) {
 }
 
 async function fetchAndBuildGraph(onStatus) {
-  ['v1','v2','v3','v4','v5','v6','v7','v8','v9','v10'].forEach(v => localStorage.removeItem('tdr_walk_graph_' + v));
+  ['v1','v2','v3','v4','v5','v6','v7','v8','v9','v10','v11'].forEach(v => localStorage.removeItem('tdr_walk_graph_' + v));
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) return JSON.parse(cached);
@@ -110,6 +110,7 @@ function buildGraph(osmData) {
     if (isBabySpot) { type = 'baby'; label = label || 'おむつ替え対応トイレ'; pri = rule ? 2 : 3; }
     else if (tags.amenity === 'toilets') { type = 'toilet'; label = label || 'トイレ'; pri = 6; }
     else if (['restaurant', 'fast_food', 'cafe', 'ice_cream'].includes(tags.amenity) && label) { type = 'food'; pri = rule ? 2 : 4; }
+    else if ((tags.shop || (!rule && !tags.attraction && tags.tourism !== 'attraction' && /ショップ|ストア|ギフト|マーケット|エンポーリオ|トレジャー|バザール|ブティック|百貨店|ステーショナリー/i.test(matchText))) && label) { type = 'shop'; pri = rule ? 2 : 5; }
     else if (label) { type = 'attraction'; pri = rule ? 2 : (tags.attraction || tags.tourism === 'attraction' ? 3 : 5); }
 
     if (type) {
