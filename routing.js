@@ -1,5 +1,5 @@
 const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
-const CACHE_KEY = 'tdr_walk_graph_v12';
+const CACHE_KEY = 'tdr_walk_graph_v13';
 
 const toHiragana = str => str.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)).toLowerCase();
 
@@ -43,7 +43,7 @@ function isEdgeBlocked(ca, cb, blockedZones) {
 }
 
 async function fetchAndBuildGraph(onStatus) {
-  ['v1','v2','v3','v4','v5','v6','v7','v8','v9','v10','v11'].forEach(v => localStorage.removeItem('tdr_walk_graph_' + v));
+  ['v1','v2','v3','v4','v5','v6','v7','v8','v9','v10','v11','v12'].forEach(v => localStorage.removeItem('tdr_walk_graph_' + v));
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) return JSON.parse(cached);
@@ -52,7 +52,8 @@ async function fetchAndBuildGraph(onStatus) {
   const b = `${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east}`;
   const query = `[out:json][timeout:30];
     (way["highway"~"^(footway|pedestrian|path|steps|living_street|corridor|track|elevator)$"]["access"!="private"]["access"!="no"]["foot"!="no"](${b});
-     way["highway"="service"]["foot"~"^(yes|designated)$"]["access"!="private"]["access"!="no"](${b});)->.roads;
+     way["highway"="service"]["foot"~"^(yes|designated)$"]["access"!="private"]["access"!="no"](${b});)  way["area:highway"~"^(footway|pedestrian|path)$"]["access"!="private"]["access"!="no"](${b};
+)->.roads;
     .roads out body; .roads >; out skel qt;
     (nwr["attraction"](${b});
      nwr["tourism"~"^(attraction|viewpoint|museum|information)$"]["name"](${b});
@@ -91,7 +92,7 @@ function buildGraph(osmData) {
 
   for (const el of osmData.elements) {
     if (el.type === 'node' && el.lat && el.lon) rawNodes[el.id] = [Number(el.lon.toFixed(6)), Number(el.lat.toFixed(6))];
-    if (el.type === 'way' && el.nodes?.length >= 2 && el.tags?.highway) { ways.push(el); continue; }
+    if (el.type === 'way' && el.nodes?.length >= 2 && (el.tags?.highway || el.tags?.['area:highway'])) { ways.push(el); continue; }
     const tags = el.tags;
     if (!tags || tags.highway) continue;
     const lon = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat;
@@ -167,6 +168,15 @@ function buildGraph(osmData) {
 
   for (const w of ways) {
     const hw = w.tags.highway;
+     if (!hw && w.tags['area:highway']) {
+   const poly = w.nodes.map(id => rawNodes[String(id)]).filter(Boolean);
+   if (poly.length >= 4) {
+     if (poly[0][0] !== poly[poly.length - 1][0] || poly[0][1] !== poly[poly.length - 1][1]) poly.push(poly[0]);
+     areas.push(poly);
+   }
+   continue;
+ }
+
     const hasRamp = w.tags.ramp === 'yes' || w.tags['ramp:stroller'] === 'yes' || w.tags['ramp:wheelchair'] === 'yes';
     const isSteps = (hw === 'steps' && !hasRamp) ? 1 : 0;
     const isElevator = hw === 'elevator' ? 1 : 0;
