@@ -368,4 +368,17 @@ function calculateAndDrawRoute(shouldFit = true) {
   if (!result && blockedZones.length > 0) result = findPath(graph, startId, goalId, { strollerMode, blockedZones, allowBlockedPenalty: true });
   if (!result) { map.getSource('route')?.setData({ type: 'FeatureCollection', features: [] }); statusEl.textContent = '⚠️ 階段なしでは行けないエリアのようです'; return; }
   drawRouteResult(result);
-  
+    if (shouldFit) fitRouteBounds(result.coords);
+}
+
+function drawRouteResult(result) {
+  map.getSource('route')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: result.coords } }] });
+  const mins = Math.max(1, Math.round(result.meters / (strollerMode ? 60 : 80)));
+  statusEl.textContent = `${strollerMode ? '👶階段回避' : '🚶通常'}｜${goalName ? `「${goalName}」まで ` : ''}約${result.meters}m（約${mins}分）${result.usedBlocked ? ' ⚠️一部規制内通過' : ''}`;
+}
+
+function fitRouteBounds(coords) {
+  const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+  map.fitBounds(bounds, { padding: { top: 145, bottom: 205, left: 45, right: 45 }, bearing: getParkBearing(coords[0][1]), pitch: 0, maxZoom: 18 });
+}
+
