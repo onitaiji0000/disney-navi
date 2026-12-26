@@ -52,7 +52,7 @@ async function fetchAndBuildGraph(onStatus) {
   const b = `${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east}`;
   const query = `[out:json][timeout:30];
     (way["highway"~"^(footway|pedestrian|path|steps|living_street|corridor|track|elevator)$"]["access"!="private"]["access"!="no"]["foot"!="no"](${b});
-     way["highway"="service"]["foot"~"^(yes|designated)$"]["access"!="private"]["access"!="no"](${b});)  way["area:highway"~"^(footway|pedestrian|path)$"]["access"!="private"]["access"!="no"](${b};
+     way["highway"="service"]["foot"~"^(yes|designated)$"]["access"!="private"]["access"!="no"](${b});  way["area:highway"~"^(footway|pedestrian|path)$"]["access"!="private"]["access"!="no"](${b});
 )->.roads;
     .roads out body; .roads >; out skel qt;
     (nwr["attraction"](${b});
