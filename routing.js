@@ -1,5 +1,5 @@
 const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
-const CACHE_KEY = 'tdr_walk_graph_v14';
+const CACHE_KEY = 'tdr_walk_graph_v15';
 const EXCLUDE_POI_RX = /メンテナンス|ウエアー|ウェアハウス|バックステージ|キャスト|倉庫|管理棟|変電|ポンプ|駐車|パーキング|バスターミナル|ブライダル|チャペル|サローネ|ホテル|ミラマーレ|リゾートゲートウェイ|ディズニーシー・ステーション|ディズニーランド・ステーション|ベイサイド・ステーション/i;
 
 const toHiragana = str => str.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)).toLowerCase();
@@ -108,7 +108,7 @@ function isEdgeBlocked(ca, cb, blockedZones) {
 }
 
 async function fetchAndBuildGraph(onStatus) {
-  for (let i = 1; i <= 13; i++) localStorage.removeItem('tdr_walk_graph_v' + i);
+  for (let i = 1; i <= 14; i++) localStorage.removeItem('tdr_walk_graph_v' + i);
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) return JSON.parse(cached);
@@ -314,7 +314,8 @@ function buildGraph(osmData) {
     else if (['restaurant', 'fast_food', 'cafe', 'ice_cream'].includes(tags.amenity) && label) { type = 'food'; pri = rule ? 2 : 4; }
     else if ((tags.shop || (!rule && !tags.attraction && tags.tourism !== 'attraction' && /ショップ|ストア|ギフト|マーケット|エンポーリオ|トレジャー|バザール|ブティック|百貨店|ステーショナリー/i.test(matchText))) && label) { type = 'shop'; pri = rule ? 2 : 5; }
     else if ((rule || tags.attraction || ['attraction', 'viewpoint', 'museum', 'gallery'].includes(tags.tourism) || tags.amenity === 'theatre' || tags.leisure === 'playground') && label) {
-      type = 'attraction'; pri = rule ? 2 : 3;
+if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(label)) { type = 'attraction'; pri = rule ? 2 : 3; }
+
     }
 
     if (type) {
