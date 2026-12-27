@@ -370,7 +370,6 @@ function buildGraph(osmData) {
     const limit = genericNames.test(p.n) ? 25 : 180;
     if (!pois.some(e => e.t === p.t && e.n === p.n && calcDist(e.lon, e.lat, p.lon, p.lat) < limit)) {
       const { pri, _raw, isAlias, ...rest } = p;
-```[span_1](start_span)[span_1](end_span)
 
       pois.push(rest);
     }
