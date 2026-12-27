@@ -1,5 +1,5 @@
 const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
-const CACHE_KEY = 'tdr_walk_graph_v15';
+const CACHE_KEY = 'tdr_walk_graph_v17';
 const EXCLUDE_POI_RX = /メンテナンス|ウエアー|ウェアハウス|バックステージ|キャスト|倉庫|管理棟|変電|ポンプ|駐車|パーキング|バスターミナル|ブライダル|チャペル|サローネ|ホテル|ミラマーレ|リゾートゲートウェイ|ディズニーシー・ステーション|ディズニーランド・ステーション|ベイサイド・ステーション/i;
 
 const toHiragana = str => str.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)).toLowerCase();
@@ -108,7 +108,7 @@ function isEdgeBlocked(ca, cb, blockedZones) {
 }
 
 async function fetchAndBuildGraph(onStatus) {
-  for (let i = 1; i <= 14; i++) localStorage.removeItem('tdr_walk_graph_v' + i);
+  for (let i = 1; i <= 16; i++) localStorage.removeItem('tdr_walk_graph_v' + i);
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) return JSON.parse(cached);
@@ -125,7 +125,9 @@ async function fetchAndBuildGraph(onStatus) {
      nwr["amenity"~"^(toilets|restaurant|fast_food|cafe|ice_cream|theatre|childcare|nursing_room|first_aid)$"](${b});
      nwr["shop"]["name"](${b});
      nwr["leisure"="playground"]["name"](${b});
-     nwr["name"~"ベビー|授乳|おむつ|baby|nursing",i](${b});
+     nwr["name"~"ベビー|授乳|おむつ|baby|nursing|グリーティング|トレイル|サルードス|greeting|saludos|トイ・?ストーリー・?マニア|toy.?story.*mania|midway.?mania",i](${b});
+     nwr["name:en"~"greeting|saludos|toy.?story.*mania|midway.?mania",i](${b});
+
      nwr["changing_table"="yes"](${b}); nwr["diaper"="yes"](${b}););
     out center tags;
     (wr["tourism"="theme_park"](${b});
@@ -314,7 +316,8 @@ function buildGraph(osmData) {
     else if (['restaurant', 'fast_food', 'cafe', 'ice_cream'].includes(tags.amenity) && label) { type = 'food'; pri = rule ? 2 : 4; }
     else if ((tags.shop || (!rule && !tags.attraction && tags.tourism !== 'attraction' && /ショップ|ストア|ギフト|マーケット|エンポーリオ|トレジャー|バザール|ブティック|百貨店|ステーショナリー/i.test(matchText))) && label) { type = 'shop'; pri = rule ? 2 : 5; }
     else if ((rule || tags.attraction || ['attraction', 'viewpoint', 'museum', 'gallery'].includes(tags.tourism) || tags.amenity === 'theatre' || tags.leisure === 'playground') && label) {
-if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(label)) { type = 'attraction'; pri = rule ? 2 : 3; }
+      if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(label)) { type = 'attraction'; pri = rule ? (rule.pri || 2) : 3; }
+
 
     }
 
@@ -322,7 +325,7 @@ if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(label)) { type = 'attraction'; pri = rul
       const extra = (rule ? ' ' + rule.kw : '') + (type === 'toilet' ? ' おむつ おむつがえ こうかん' : '');
       rawPois.push({
         n: label, k: toHiragana(label + ' ' + matchText + extra), t: type,
-        lon: Number(lon.toFixed(6)), lat: Number(lat.toFixed(6)), _raw: matchText, pri, isNode: el.type === 'node' ? 1 : 0
+        lon: Number(lon.toFixed(6)), lat: Number(lat.toFixed(6)), _raw: matchText, pri, isNode: el.type === 'node' ? 1 : 0, isAlias: rule ? 1 : 0
       });
     }
   }
@@ -362,10 +365,13 @@ if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(label)) { type = 'attraction'; pri = rul
   rawPois.sort((a, b) => a.pri - b.pri || b.isNode - a.isNode);
   const pois = [], genericNames = /^(トイレ|おむつ替え対応トイレ|ポップコーンワゴン|ドリンクワゴン|喫煙所)$/;
   for (const p of rawPois) {
-    if (p.t !== 'baby' && !inGuestArea(p.lon, p.lat)) continue;
+    if (p.t !== 'baby' && !p.isAlias && !inGuestArea(p.lon, p.lat)) continue;
+
     const limit = genericNames.test(p.n) ? 25 : 180;
     if (!pois.some(e => e.t === p.t && e.n === p.n && calcDist(e.lon, e.lat, p.lon, p.lat) < limit)) {
-      const { pri, _raw, ...rest } = p;
+      const { pri, _raw, isAlias, ...rest } = p;
+```[span_1](start_span)[span_1](end_span)
+
       pois.push(rest);
     }
   }
