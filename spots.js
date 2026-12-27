@@ -9,6 +9,7 @@ const ALIAS_RULES = [
   { match: /タワー・オブ・テラー|tower of terror/i, name: 'タワー・オブ・テラー', kw: 'たわてら tot しりき' },
   { match: /トイ・?ストーリー・?マニア|トイマニ|toy\s*story\s*(?:midway\s*)?mania/i, name: 'トイ・ストーリー・マニア！', kw: 'といまに といすとーりー まにあ' },
 
+
   { match: /センター・オブ・ジ・アース|journey to the center/i, name: 'センター・オブ・ジ・アース', kw: 'せんたー かざん' },
   { match: /インディ・ジョーンズ|indiana jones/i, name: 'インディ・ジョーンズ・アドベンチャー', kw: 'いんでぃ くりすたる' },
   { match: /レイジングスピリッツ|raging spirits/i, name: 'レイジングスピリッツ', kw: 'れいじんぐ' },
@@ -44,6 +45,12 @@ const ALIAS_RULES = [
   { match: /ウエスタンリバー鉄道|western river/i, name: 'ウエスタンリバー鉄道', kw: 'うえすたんりばー てつどう きしゃ' },
   { match: /クラブマウスビート|ショーベース/i, name: 'ショーベース', kw: 'くらぶまうすびーと しょーべーす' },
   { match: /マジカルミュージックワールド|フォレストシアター/i, name: 'ファンタジーランド・フォレストシアター', kw: 'まじかるみゅーじっく ふぉれすとしあたー' },
+  { match: /minnie'?s?\s*greeting\s*trail|グリーティングトレイル.*ミニー|greeting\s*trails?.*minnie/i, name: 'グリーティングトレイル（ミニー）', kw: 'みにー ぐりーてぃんぐ とれいる とれみに ぐり' },
+  { match: /mickey'?s?\s*greeting\s*trail|グリーティングトレイル[（(・\s_-]*ミッキー(?!\s*[＆&]|・フレンズ)|greeting\s*trails?[（(\s_-]*mickey(?!\s*(?:&|and)\s*friends)/i, name: 'グリーティングトレイル（ミッキー）', kw: 'みっきー ぐりーてぃんぐ とれいる とれみき ぐり' },
+  { match: /グリーティングトレイル|greeting\s*trails?/i, name: 'ミッキー＆フレンズ・グリーティングトレイル', kw: 'みっきー みにー ぐりーてぃんぐ とれいる ぐり' },
+  { match: /サルードス・?アミーゴス|グリーティングドック|saludos\s*amigos|greeting\s*dock/i, name: 'サルードス・アミーゴス！（ドナルド）', kw: 'どなるど さるーどす あみーごす ぐりーてぃんぐどっく ぐり' },
+  { match: /ヴィレッジ・?グリーティング|ビレッジ・?グリーティング|village\s*greeting/i, name: 'ヴィレッジ・グリーティングプレイス（ダッフィー）', kw: 'だっふぃー ゔぃれっじ びれっじ ぐりーてぃんぐ ぐり' },
+
   { match: /ベビーセンター|baby center/i, name: 'ベビーセンター', kw: 'べびーせんたー じゅにゅう おむつ みるく おゆ れんじ', forceType: 'baby' },
   { match: /ベビーケアルーム|baby care/i, name: 'ベビーケアルーム', kw: 'べびーけあ じゅにゅう おむつ みるく', forceType: 'baby' }
 ];
