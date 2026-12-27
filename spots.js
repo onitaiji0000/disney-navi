@@ -3,9 +3,12 @@ const ALIAS_RULES = [
   { match: /フローズンジャーニー|frozen journey/i, name: 'アナとエルサのフローズンジャーニー', kw: 'あなゆき あなとえるさ ふろーずん あな' },
   { match: /ランタンフェスティバル|lantern festival/i, name: 'ラプンツェルのランタンフェスティバル', kw: 'らぷんつぇる らんたん' },
   { match: /ネバーランドアドベンチャー|never land adventure/i, name: 'ピーターパンのネバーランドアドベンチャー', kw: 'ぴーたーぱん ねばーらんど' },
-  { match: /ビジーバギー|busy buggies/i, name: 'フェアリー・ティンカーベルのビジーバギー', kw: 'てぃんかーべる ばぎー てぃんく' },
+  { match: /ビジー・?バギー|ティンカー・?ベル.*バギー|busy\s*bugg(?:y|ies)/i, name: 'フェアリー・ティンカーベルのビジーバギー', kw: 'てぃんかーべる ばぎー てぃんく ぴくしーほろう' },
+  { match: /^(?!.*(ポップコーン|ワゴン|トイレ|ショップ|ストア|レスト|popcorn|wagon|toilet|shop|store|cafe)).*(ピクシー・?ホロウ|pixie\s*hollow)/i, name: 'フェアリー・ティンカーベルのビジーバギー', kw: 'てぃんかーべる ばぎー てぃんく ぴくしーほろう', pri: 4 },
+
   { match: /タワー・オブ・テラー|tower of terror/i, name: 'タワー・オブ・テラー', kw: 'たわてら tot しりき' },
-  { match: /トイ・ストーリー・マニア|toy story mania/i, name: 'トイ・ストーリー・マニア！', kw: 'といまに といすとーりー' },
+  { match: /トイ・?ストーリー・?マニア|トイマニ|toy\s*story\s*(?:midway\s*)?mania/i, name: 'トイ・ストーリー・マニア！', kw: 'といまに といすとーりー まにあ' },
+
   { match: /センター・オブ・ジ・アース|journey to the center/i, name: 'センター・オブ・ジ・アース', kw: 'せんたー かざん' },
   { match: /インディ・ジョーンズ|indiana jones/i, name: 'インディ・ジョーンズ・アドベンチャー', kw: 'いんでぃ くりすたる' },
   { match: /レイジングスピリッツ|raging spirits/i, name: 'レイジングスピリッツ', kw: 'れいじんぐ' },
