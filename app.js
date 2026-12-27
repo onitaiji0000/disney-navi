@@ -147,17 +147,18 @@ map.on('load', async () => {
 
     // アトラクション・レストラン・ショップ（アイコン＋文字を必ずペアで表示）
     map.addLayer({
-      id: 'poi-other', type: 'symbol', source: 'pois', minzoom: 15.6,
+      id: 'poi-other', type: 'symbol', source: 'pois', minzoom: 15.0,
       filter: ['!', ['in', ['get', 'type'], ['literal', ['baby', 'toilet']]]],
       layout: {
         'icon-image': ['match', ['get', 'type'], 'food', 'icon-food', 'shop', 'icon-shop', 'icon-attraction'],
-        'icon-allow-overlap': false, 'icon-padding': 2,
-        'text-field': ['step', ['zoom'], '', 16.0, ['get', 'name']], 'text-font': font, 'text-size': 11,
-        'text-anchor': 'top', 'text-offset': [0, 1.35], 'text-max-width': 8, 'text-padding': 2,
+        'icon-allow-overlap': false, 'icon-padding': 1, 'text-optional': true,
+        'text-field': ['step', ['zoom'], '', 15.8, ['get', 'name']], 'text-font': font, 'text-size': 10.5,
+        'text-anchor': 'top', 'text-offset': [0, 1.35], 'text-max-width': 8, 'text-padding': 1,
         'symbol-sort-key': ['get', 'sort']
       },
       paint: { 'text-color': ['match', ['get', 'type'], 'food', '#b45309', 'shop', '#047857', '#1e3a8a'], 'text-halo-color': '#ffffff', 'text-halo-width': 2.2 }
     });
+
     // ベビー・トイレ（最優先表示・アイコンは常に消えない）
     map.addLayer({
       id: 'poi-priority', type: 'symbol', source: 'pois', minzoom: 14.8,
@@ -349,12 +350,18 @@ function renderStairs() {
 }
 
 function renderPois() {
-  const sortMap = { baby: 1, toilet: 2, attraction: 1, food: 2, shop: 3 };
+  const sortMap = { baby: 1, toilet: 2, attraction: 2, food: 3, shop: 4 };
+  const majorRx = /ソアリン|フローズン|ラプンツェル|ピーターパン|ビジーバギー|タワー・オブ・テラー|トイ・ストーリー|センター・オブ・ジ・アース|インディ|レイジング|海底2万マイル|シーライダー|タートル・トーク|マジックランプ|シンドバッド|グリーティング|サルードス|美女と野獣|ベイマックス|ハニーハント|ビッグサンダー|スプラッシュ|ホーンテッド|モンスターズ/;
   map.getSource('pois')?.setData({
     type: 'FeatureCollection',
-    features: graph.pois.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { name: p.n, type: p.t, sort: sortMap[p.t] || 4 } }))
+    features: graph.pois.map(p => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+      properties: { name: p.n, type: p.t, sort: (p.t === 'attraction' && majorRx.test(p.n)) ? 1 : (sortMap[p.t] || 5) }
+    }))
   });
 }
+
 
 function renderBlocks() {
   map.getSource('blocks')?.setData({ type: 'FeatureCollection', features: blockedZones.map(z => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [makeCirclePolygon(z.lon, z.lat, z.radius)] } })) });
