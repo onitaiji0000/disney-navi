@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>graph-data.json 書き出しツール</title>
+  <style>
+    body { font-family: sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; line-height: 1.6; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px; margin-top: 12px; cursor: pointer; }
+    #genBtn { background: #2563eb; color: #fff; }
+    #dlBtn { background: #10b981; color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #status { margin-top: 14px; padding: 12px; background: #f1f5f9; border-radius: 8px; font-size: 14px; white-space: pre-wrap; }
+    .note { font-size: 12px; color: #64748b; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>📦 graph-data.json 書き出しツール</h1>
+    <p style="font-size:14px;margin:0;">現在の <b>spots.js</b> と <b>routing.js</b> のルールで最新データを取得し、配布用JSONを作成します。</p>
+    <button id="genBtn">① 最新データを取得＆生成</button>
+    <button id="dlBtn" disabled>② graph-data.json をダウンロード</button>
+    <div id="status">待機中：「①」を押してね（Wi-Fi推奨・約10〜20秒）</div>
+    <p class="note">※DLしたファイルをリポジトリ直下（index.htmlと同じ階層）にアップロードして使ってね。<br>※一般公開時は、このファイル（export.html）を削除しておくかURLを非公開にしておくのがおすすめだよ。</p>
+  </div>
+
+  <script src="./spots.js"></script>
+  <script src="./routing.js"></script>
+  <script>
+    let latestJson = null;
+    const genBtn = document.getElementById('genBtn');
+    const dlBtn = document.getElementById('dlBtn');
+    const statusEl = document.getElementById('status');
+
+    genBtn.addEventListener('click', async () => {
+      genBtn.disabled = true;
+      dlBtn.disabled = true;
+      latestJson = null;
+      try {
+        const graph = await fetchFromOverpass(msg => { statusEl.textContent = msg; }, true);
+        if (!graph) {
+          statusEl.textContent = '⚠️ 取得に失敗しました。少し時間をおいてもう一度試してね。';
+          return;
+        }
+        latestJson = JSON.stringify(graph);
+        const sizeMB = (new Blob([latestJson]).size / (1024 * 1024)).toFixed(2);
+        const nodeCnt = Object.keys(graph.nodes).length;
+        statusEl.textContent =
+          `✅ 生成完了！\n` +
+          `・施設数：${graph.pois.length} 件\n` +
+          `・歩道ノード数：${nodeCnt} 件\n` +
+          `・ファイルサイズ：約 ${sizeMB} MB\n` +
+          `「②」でダウンロードして GitHub にアップしてね！`;
+        dlBtn.disabled = false;
+      } catch (err) {
+        statusEl.textContent = `❌ エラー: ${err?.message || err}`;
+      } finally {
+        genBtn.disabled = false;
+      }
+    });
+
+    dlBtn.addEventListener('click', () => {
+      if (!latestJson) return;
+      const blob = new Blob([latestJson], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'graph-data.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  </script>
+</body>
+</html>
