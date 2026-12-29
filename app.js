@@ -4,7 +4,7 @@ if ('serviceWorker' in navigator) {
 
 const PARKS = {
   land: { center: [139.8804, 35.6329], zoom: 16.5, bearing: 155 },
-  sea:  { center: [139.8889, 35.6271], zoom: 16.5, bearing: -112 }
+  sea:  { center: [139.8889, 35.6271], zoom: 16.5, bearing: -108 }
 };
 const BLOCK_RADIUS_M = 35;
 const POI_ICONS = { baby: '🍼', toilet: '🚻', attraction: '🎢', food: '🍴', shop: '🛍️' };
