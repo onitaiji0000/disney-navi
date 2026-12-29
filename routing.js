@@ -1,7 +1,7 @@
 const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
 const CACHE_KEY = 'tdr_walk_graph_v21';
 const STATIC_GRAPH_URL = './graph-data.json';
-const ALLOW_OVERPASS_FALLBACK = true; // graph-data.json 設置後、公開時は false に変更
+const ALLOW_OVERPASS_FALLBACK = false;
 const EXCLUDE_POI_RX = /メンテナンス|ウエアー|ウェアハウス|バックステージ|キャスト|倉庫|管理棟|変電|ポンプ|駐車|パーキング|バスターミナル|ブライダル|チャペル|サローネ|ホテル|ミラマーレ|リゾートゲートウェイ|ディズニーシー・ステーション|ディズニーランド・ステーション|ベイサイド・ステーション/i;
 
 const toHiragana = str => str.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)).toLowerCase();
