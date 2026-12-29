@@ -1,5 +1,5 @@
 const BBOX = { south: 35.6200, west: 139.8730, north: 35.6390, east: 139.8930 };
-const CACHE_KEY = 'tdr_walk_graph_v18';
+const CACHE_KEY = 'tdr_walk_graph_v20';
 const EXCLUDE_POI_RX = /メンテナンス|ウエアー|ウェアハウス|バックステージ|キャスト|倉庫|管理棟|変電|ポンプ|駐車|パーキング|バスターミナル|ブライダル|チャペル|サローネ|ホテル|ミラマーレ|リゾートゲートウェイ|ディズニーシー・ステーション|ディズニーランド・ステーション|ベイサイド・ステーション/i;
 
 const toHiragana = str => str.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)).toLowerCase();
@@ -108,7 +108,7 @@ function isEdgeBlocked(ca, cb, blockedZones) {
 }
 
 async function fetchAndBuildGraph(onStatus) {
-  for (let i = 1; i <= 17; i++) localStorage.removeItem('tdr_walk_graph_v' + i);
+  for (let i = 1; i <= 19; i++) localStorage.removeItem('tdr_walk_graph_v' + i);
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) return JSON.parse(cached);
