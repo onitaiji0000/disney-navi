@@ -1,0 +1,18 @@
+{
+  "name": "ベビーカー最短マップ",
+  "short_name": "ベビーカー最短",
+  "description": "階段回避・車いす/ベビーカー・最寄りトイレ最短ルートを確認できる非公式歩道マップ（舞浜エリア・OpenStreetMapベース）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
