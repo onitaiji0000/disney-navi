@@ -338,48 +338,61 @@ function redrawAllGraphData() {
 }
 
 function switchMapStyle(key) {
-  if (!MAP_STYLES[key] || key === currentStyleKey || styleApplying) return;
-  styleApplying = true;
-  currentStyleKey = key;
+  if (!MAP_STYLES[key] || key === currentStyleKey) return;
   try { localStorage.setItem('mapStyleMode', key); } catch (e) {}
-  updateAttributionUI();
-  updateStyleSwitcherUI();
   closeInfoModal();
-  statusEl.textContent = `🗺️ 「${MAP_STYLES[key].label}」に切替中...`;
-  clearTimeout(styleTimer);
-  styleTimer = setTimeout(() => {
-    styleApplying = false;
-    statusEl.textContent = '⚠️ 地図スタイルの切替に時間がかかっています（通信状況を確認してね）';
-  }, 8000);
-  map.once('style.load', () => {
-    clearTimeout(styleTimer);
-    try {
-      setupCustomLayers();
-      redrawAllGraphData();
-      statusEl.textContent = `✅ 「${MAP_STYLES[key].label}」に切替完了`;
-    } catch (err) {
-      statusEl.textContent = `❌ 切替エラー: ${err?.message || err}`;
-    } finally {
-      styleApplying = false;
-    }
-  });
-  map.setStyle(MAP_STYLES[key].url);
+  statusEl.textContent = `🗺️ 「${MAP_STYLES[key].label}」を読み込み中...`;
+  location.reload();
 }
 
-map.on('load', async () => {
+let layersInitialized = false;
+let dataInitialized = false;
+
+function ensureCustomLayers() {
+  if (layersInitialized) return;
   try {
     setupCustomLayers();
-    if (typeof fetchAndBuildGraph !== 'function') { statusEl.textContent = '❌ routing.jsが未読み込み'; return; }
+    layersInitialized = true;
+  } catch (err) {
+    statusEl.textContent = `❌ レイヤー初期化エラー: ${err?.message || err}`;
+    console.error(err);
+  }
+}
+
+async function initGraphOnce() {
+  if (dataInitialized) return;
+  dataInitialized = true;
+  try {
+    if (typeof fetchAndBuildGraph !== 'function') {
+      statusEl.textContent = '❌ routing.jsが未読み込み';
+      return;
+    }
     graph = await fetchAndBuildGraph(msg => { statusEl.textContent = msg; });
-    if (!graph) { statusEl.textContent = '⚠️ データ取得に失敗しました。右上の🔄か再読み込みで試してね'; return; }
+    if (!graph) {
+      dataInitialized = false;
+      statusEl.textContent = '⚠️ データ取得に失敗しました。右上の🔄か再読み込みで試してね';
+      return;
+    }
+    ensureCustomLayers();
     redrawAllGraphData();
     const visibleCount = graph.pois.filter(isVisiblePoi).length;
-    statusEl.textContent = `✅ 準備完了（施設${visibleCount}件）検索か地図タップしてね`;
+    statusEl.textContent = `✅ 準備完了［${MAP_STYLES[currentStyleKey].label}］（施設${visibleCount}件）`;
     checkParkAutoGps();
   } catch (err) {
+    dataInitialized = false;
     statusEl.textContent = `❌ 初期化エラー: ${err?.message || err}`;
   }
+}
+
+map.on('style.load', () => {
+  ensureCustomLayers();
+  initGraphOnce();
 });
+map.on('load', () => {
+  ensureCustomLayers();
+  initGraphOnce();
+});
+
 
 map.on('click', e => {
   searchResults.style.display = 'none';
