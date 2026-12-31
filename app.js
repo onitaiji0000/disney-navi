@@ -78,8 +78,8 @@ function applySpotOverrides(g) {
   if (!g?.pois) return;
   for (const p of g.pois) {
     if (/ハンガーステージ|hangar\s*stage/i.test(p.n || '')) {
-      p.lon = 139.88255;
-      p.lat = 35.62592;
+      p.lon = 139.88205;
+      p.lat = 35.62602;
     }
   }
 }
